@@ -540,6 +540,7 @@ function publicUser(user, walletBalance = null) {
         online: Boolean(user.isOnline),
         lastSeen: user.lastSeen,
         createdAt: user.createdAt,
+        androidAppActivated: Boolean(user.androidAppActivatedAt),
         ...(Number.isSafeInteger(walletBalance)
             ? { diamonds: walletBalance }
             : {})
@@ -693,6 +694,11 @@ const userSchema = new mongoose.Schema({
     isActive: {
         type: Boolean,
         default: true
+    },
+
+    androidAppActivatedAt: {
+        type: Date,
+        default: null
     }
 }, {
     timestamps: true
@@ -2826,6 +2832,23 @@ app.get(
         res.json({
             success: true,
             user: publicUser(req.user)
+        });
+    })
+);
+
+app.post(
+    "/api/app/activation",
+    requireAuth,
+    asyncHandler(async (req, res) => {
+        if (!req.user.androidAppActivatedAt) {
+            req.user.androidAppActivatedAt = new Date();
+            await req.user.save();
+        }
+
+        res.json({
+            success: true,
+            activated: true,
+            activatedAt: req.user.androidAppActivatedAt
         });
     })
 );

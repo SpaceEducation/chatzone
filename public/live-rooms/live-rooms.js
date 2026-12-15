@@ -5,7 +5,7 @@
         window.location.protocol === "capacitor:" ||
         (window.location.protocol === "https:" &&
          window.location.hostname === "localhost")
-            ? "https://sovchilaruz.vercel.app"
+            ? "https://chatzone-mu.vercel.app"
             : window.location.hostname === "127.0.0.1" ||
               window.location.hostname === "localhost"
                 ? "http://127.0.0.1:5000"

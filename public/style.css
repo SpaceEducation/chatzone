@@ -3984,3 +3984,101 @@ body {
     .lr-fixed-catalog-page .lr-fixed-card-body { padding: 8px; }
     .lr-fixed-catalog-page .lr-fixed-card-title-row h3 { font-size: 11px; }
 }
+
+
+/* Sovchilar Android APK install prompt */
+.android-app-install-prompt {
+    position: fixed;
+    z-index: 9998;
+    left: 14px;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 13px;
+    color: #29231f;
+    background: #fff;
+    border: 1px solid rgba(230, 112, 35, .24);
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .17);
+}
+
+.android-app-install-prompt[hidden] {
+    display: none !important;
+}
+
+.android-app-install-content {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.android-app-install-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    color: white;
+    background: #ed762c;
+    border-radius: 12px;
+    font-size: 23px;
+}
+
+.android-app-install-text {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.android-app-install-text strong {
+    font-size: 13px;
+}
+
+.android-app-install-text span {
+    color: #777;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.android-app-install-button {
+    flex: 0 0 auto;
+    padding: 10px 12px;
+    color: white;
+    background: #ed762c;
+    border-radius: 10px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.android-app-install-close {
+    align-self: flex-start;
+    flex: 0 0 auto;
+    padding: 0 2px;
+    color: #777;
+    background: transparent;
+    border: 0;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+@media (max-width: 390px) {
+    .android-app-install-content {
+        gap: 8px;
+    }
+
+    .android-app-install-icon {
+        flex-basis: 34px;
+        width: 34px;
+        height: 34px;
+    }
+
+    .android-app-install-button {
+        padding: 9px 8px;
+        font-size: 11px;
+    }
+}

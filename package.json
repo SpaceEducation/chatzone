@@ -11,7 +11,7 @@
     "start": "node ./server.js",
     "test": "jest --runInBand",
     "test:account-deletion": "node ./scripts/test-account-deletion.mjs",
-    "build:client": "esbuild public/main.js --bundle --format=iife --platform=browser --target=es2020 --outfile=public/main.bundle.js"
+    "build:client": "esbuild public/main.js --bundle --format=iife --platform=browser --target=es2020 --tree-shaking=false --outfile=public/main.bundle.js"
   },
   "keywords": [],
   "author": "",

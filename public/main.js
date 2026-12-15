@@ -463,7 +463,7 @@ const APP_CONFIG = {
     window.location.protocol === "capacitor:" ||
     (window.location.protocol === "https:" &&
      window.location.hostname === "localhost")
-        ? "https://sovchilaruz.vercel.app"
+        ? "https://chatzone-mu.vercel.app"
         : window.location.hostname === "127.0.0.1" ||
           window.location.hostname === "localhost"
             ? "http://127.0.0.1:5000"
@@ -484,6 +484,7 @@ const APP_CONFIG = {
         loginVerify: "/api/auth/login/verify",
         loginResend: "/api/auth/login/resend",
         me: "/api/auth/me",
+        appActivation: "/api/app/activation",
         wallet: "/api/wallet",
         logout: "/api/auth/logout",
         devices: "/api/auth/devices",
@@ -1489,7 +1490,8 @@ function normalizeUserResponse(result) {
             ? user.languages
             : ["O'zbek"],
        intention: user.intention || "communication",
-        lastSeen: user.lastSeen || null
+        lastSeen: user.lastSeen || null,
+        androidAppActivated: Boolean(user.androidAppActivated)
     };
 }
 
@@ -1715,6 +1717,59 @@ function setAuthMode(mode) {
     if (forgotButton) forgotButton.hidden = isRegister;
 }
 
+const ANDROID_APP_PROMPT_DISMISSED_KEY =
+    "sovchilar_apk_prompt_dismissed_v1";
+
+function updateAndroidAppInstallPrompt() {
+    const banner = document.getElementById("androidAppInstallPrompt");
+    if (!banner) return;
+
+    const isAndroidBrowser =
+        /Android/i.test(navigator.userAgent) &&
+        !Capacitor.isNativePlatform();
+
+    let dismissed = false;
+
+    try {
+        dismissed = localStorage.getItem(
+            ANDROID_APP_PROMPT_DISMISSED_KEY
+        ) === "1";
+    } catch (error) {
+        console.warn("APK banner holatini o‘qish:", error.message);
+    }
+
+    const accountActivated = Boolean(
+        state.isAuthenticated &&
+        state.currentUser &&
+        state.currentUser.androidAppActivated
+    );
+
+    banner.hidden =
+        !isAndroidBrowser ||
+        dismissed ||
+        accountActivated;
+}
+
+function initializeAndroidAppInstallPrompt() {
+    const closeButton = document.getElementById("androidAppInstallClose");
+    if (!closeButton) return;
+
+    closeButton.addEventListener("click", () => {
+        try {
+            localStorage.setItem(
+                ANDROID_APP_PROMPT_DISMISSED_KEY,
+                "1"
+            );
+        } catch (error) {
+            console.warn("APK banner yopish holati:", error.message);
+        }
+
+        updateAndroidAppInstallPrompt();
+    });
+
+    updateAndroidAppInstallPrompt();
+}
+
 function updateAuthInterface() {
     const loggedIn = Boolean(state.isAuthenticated && state.currentUser);
 
@@ -1745,6 +1800,8 @@ function updateAuthInterface() {
         DOM.diamondBalanceValue.textContent =
             Math.max(0, state.walletBalance).toLocaleString("uz-UZ");
     }
+
+    updateAndroidAppInstallPrompt();
 }
 
 // Live Rooms xarididan keyin asosiy sahifadagi balansni yangilash.
@@ -1949,6 +2006,7 @@ async function handleRegister(event) {
             throw new Error("Hisob yaratildi, ammo sessiyani tiklab bo'lmadi. Qayta kiring.");
         }
 
+        await syncAndroidAppActivation();
         updateAuthInterface();
         closeAuthModal();
         DOM.registerForm.reset();
@@ -2832,12 +2890,36 @@ async function loadWallet() {
         return state.walletBalance;
     }
 }
+async function syncAndroidAppActivation() {
+    if (
+        !Capacitor.isNativePlatform() ||
+        !state.isAuthenticated ||
+        !state.currentUser
+    ) {
+        return false;
+    }
+
+    try {
+        const result = await apiRequest(
+            APP_CONFIG.endpoints.appActivation,
+            { method: "POST" }
+        );
+
+        state.currentUser.androidAppActivated = Boolean(result.activated);
+        return true;
+    } catch (error) {
+        console.warn("Android ilova aktivatsiyasi:", error.message);
+        return false;
+    }
+}
+
 async function restoreSession() {
     try {
         const result = await apiRequest(APP_CONFIG.endpoints.me);
 
         state.currentUser = normalizeUserResponse(result);
         state.isAuthenticated = true;
+        await syncAndroidAppActivation();
         await loadWallet();
         bindDiamondPaymentLifecycle();
         await restoreDiamondPaymentOrder({ open: true });
@@ -5298,3 +5380,7 @@ async function saveMyProfile(event) {
         button.textContent = "Saqlash";
     }
 }
+
+
+// Sovchilar APK bannerini ishga tushirish
+initializeAndroidAppInstallPrompt();

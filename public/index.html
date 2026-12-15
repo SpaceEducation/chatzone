@@ -1561,6 +1561,35 @@
     </section>
 </div>
 
+<aside
+    id="androidAppInstallPrompt"
+    class="android-app-install-prompt"
+    aria-label="Sovchilar Android ilovasini o‘rnatish"
+    hidden
+>
+    <div class="android-app-install-content">
+        <span class="android-app-install-icon" aria-hidden="true">♥</span>
+
+        <div class="android-app-install-text">
+            <strong>Sovchilar Android ilovasi</strong>
+            <span>Qulay foydalanish uchun ilovani o‘rnating.</span>
+        </div>
+
+        <a
+            class="android-app-install-button"
+            href="/downloads/Sovchilar.apk"
+            download="Sovchilar.apk"
+        >Yuklab olish</a>
+
+        <button
+            type="button"
+            class="android-app-install-close"
+            id="androidAppInstallClose"
+            aria-label="Yopish"
+        >×</button>
+    </div>
+</aside>
+
 <div
     class="notification-container"
     id="notificationContainer"
@@ -1572,7 +1601,7 @@
 <!-- ======================================
      JAVASCRIPT
 ======================================= -->
-<script src="https://chatme-bice.vercel.app/socket.io/socket.io.js"></script>
+<script src="https://chatzone-mu.vercel.app/socket.io/socket.io.js"></script>
 <script src="./main.bundle.js"></script>
 <script src="./live-rooms/livekit.bundle.js"></script>
 <script src="./live-rooms/live-rooms.js?v=20261214-2"></script>
