@@ -4567,6 +4567,526 @@
     });
     DOM.logoutButton?.addEventListener("click", handleLogout);
   }
+  function closeDeviceManagement() {
+    if (DOM.deviceManagementModal) {
+      DOM.deviceManagementModal.hidden = true;
+    }
+  }
+  async function openDeviceManagement() {
+    if (!state.isAuthenticated) {
+      showNotification("Qurilmalarni ko'rish uchun hisobga kiring.", "error");
+      return;
+    }
+    DOM.deviceManagementModal.hidden = false;
+    void loadComplianceContact();
+    await loadDevices();
+  }
+  async function loadComplianceContact() {
+    try {
+      const result = await apiRequest("/api/public/compliance-config");
+      if (DOM.settingsSupportLink && result.contactEmail) {
+        DOM.settingsSupportLink.href = `mailto:${encodeURIComponent(result.contactEmail)}`;
+      } else if (DOM.settingsSupportLink) {
+        DOM.settingsSupportLink.href = "privacy-policy.html#contact";
+      }
+    } catch (_) {
+      if (DOM.settingsSupportLink) DOM.settingsSupportLink.href = "privacy-policy.html#contact";
+    }
+  }
+  function closeAccountDeletionModal() {
+    DOM.deleteAccountModal.hidden = true;
+    DOM.deleteAccountForm.reset();
+    DOM.deleteAccountStatus.hidden = true;
+    DOM.deleteAccountStatus.textContent = "";
+  }
+  async function submitInAppAccountDeletion(event) {
+    event.preventDefault();
+    if (!DOM.deleteAccountForm.reportValidity()) return;
+    DOM.confirmDeleteAccountButton.disabled = true;
+    DOM.deleteAccountStatus.hidden = false;
+    DOM.deleteAccountStatus.textContent = "Akkaunt va unga bog\u2018liq ma\u2019lumotlar o\u2018chirilmoqda\u2026";
+    try {
+      await apiRequest("/api/account", {
+        method: "DELETE",
+        body: { password: DOM.deleteAccountPassword.value }
+      });
+      try {
+        localStorage.removeItem(APP_CONFIG.storageKey);
+        localStorage.removeItem(PENDING_REGISTRATION_KEY);
+      } catch (_) {
+      }
+      if (muloqSocket) muloqSocket.disconnect();
+      DOM.deleteAccountStatus.textContent = "Akkaunt o\u2018chirildi. Ilovadan chiqarilyapsiz\u2026";
+      window.setTimeout(() => window.location.reload(), 900);
+    } catch (error) {
+      DOM.deleteAccountStatus.textContent = error.message || "O\u2018chirish yakunlanmadi. Tashqi sahifadan qayta urinib ko\u2018ring.";
+      DOM.confirmDeleteAccountButton.disabled = false;
+    }
+  }
+  function createDeviceElement(device) {
+    const card = document.createElement("article");
+    card.className = "device-card";
+    const heading = document.createElement("div");
+    heading.className = "device-card-heading";
+    const identity = document.createElement("div");
+    identity.className = "device-card-identity";
+    const icon = document.createElement("span");
+    icon.className = "device-card-icon";
+    icon.innerHTML = '<i class="fa-solid fa-desktop"></i>';
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "device-card-title-wrap";
+    const title = document.createElement("strong");
+    title.className = "device-card-title";
+    title.textContent = device.label || "Noma'lum qurilma";
+    const status = document.createElement("span");
+    status.className = "device-status";
+    if (device.isCurrent) {
+      status.classList.add("current");
+      status.textContent = "Joriy qurilma";
+    } else if (device.revokedAt) {
+      status.classList.add("revoked");
+      status.textContent = "Hisobdan chiqarilgan";
+    } else if (device.isActive) {
+      status.classList.add("active");
+      status.textContent = "Faol sessiya";
+    } else {
+      status.classList.add("inactive");
+      status.textContent = "Faol emas";
+    }
+    titleWrap.append(title, status);
+    identity.append(icon, titleWrap);
+    heading.append(identity);
+    const details = document.createElement("div");
+    details.className = "device-card-details";
+    if (device.userAgent) {
+      const browser = document.createElement("p");
+      browser.textContent = device.userAgent;
+      details.append(browser);
+    }
+    const lastSeen = document.createElement("p");
+    if (device.lastSeenAt) {
+      const date = new Date(device.lastSeenAt);
+      lastSeen.textContent = Number.isNaN(date.getTime()) ? "Oxirgi faollik vaqti noma'lum" : "Oxirgi faollik: " + formatDate(date) + " " + formatTime(date);
+    } else {
+      lastSeen.textContent = "Oxirgi faollik vaqti noma'lum";
+    }
+    details.append(lastSeen);
+    card.append(heading, details);
+    if (!device.isCurrent && !device.revokedAt) {
+      const actions = document.createElement("div");
+      actions.className = "device-card-actions";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "device-revoke-button";
+      button.dataset.revokeDeviceId = device.id;
+      button.textContent = "Bu qurilmadan chiqish";
+      actions.append(button);
+      card.append(actions);
+    }
+    return card;
+  }
+  async function loadDevices() {
+    if (!DOM.deviceList) return;
+    DOM.deviceList.replaceChildren();
+    const loading = document.createElement("p");
+    loading.className = "device-list-message";
+    loading.textContent = "Qurilmalar yuklanmoqda...";
+    DOM.deviceList.append(loading);
+    try {
+      const result = await apiRequest(APP_CONFIG.endpoints.devices);
+      const devices = (Array.isArray(result.devices) ? result.devices : []).filter((device) => !device.revokedAt);
+      DOM.deviceList.replaceChildren();
+      if (!devices.length) {
+        const empty = document.createElement("p");
+        empty.className = "device-list-message";
+        empty.textContent = "Qurilmalar topilmadi.";
+        DOM.deviceList.append(empty);
+        return;
+      }
+      devices.forEach((device) => {
+        DOM.deviceList.append(createDeviceElement(device));
+      });
+    } catch (error) {
+      DOM.deviceList.replaceChildren();
+      const message = document.createElement("p");
+      message.className = "device-list-message error";
+      message.textContent = error.message || "Qurilmalarni yuklab bo'lmadi.";
+      DOM.deviceList.append(message);
+    }
+  }
+  async function handleDeviceListClick(event) {
+    const button = event.target.closest("[data-revoke-device-id]");
+    if (!button) return;
+    const deviceId = button.dataset.revokeDeviceId;
+    if (!deviceId) return;
+    if (!window.confirm("Ushbu qurilmani hisobdan chiqarasizmi?")) return;
+    button.disabled = true;
+    try {
+      await apiRequest(
+        APP_CONFIG.endpoints.revokeDevice + encodeURIComponent(deviceId),
+        { method: "DELETE" }
+      );
+      showNotification("Qurilma hisobdan chiqarildi.");
+      await loadDevices();
+    } catch (error) {
+      button.disabled = false;
+      showNotification(error.message || "Amal bajarilmadi.", "error");
+    }
+  }
+  async function handleRevokeOtherDevices() {
+    if (!window.confirm(
+      "Joriy qurilmadan tashqari barcha qurilmalarni hisobdan chiqarasizmi?"
+    )) return;
+    DOM.revokeOtherDevicesButton.disabled = true;
+    try {
+      const result = await apiRequest(
+        APP_CONFIG.endpoints.revokeOtherDevices,
+        { method: "POST" }
+      );
+      showNotification(
+        result.message || "Boshqa qurilmalar hisobdan chiqarildi."
+      );
+      await loadDevices();
+    } catch (error) {
+      showNotification(error.message || "Amal bajarilmadi.", "error");
+    } finally {
+      DOM.revokeOtherDevicesButton.disabled = false;
+    }
+  }
+  function bindEvents() {
+    bindAuthEvents();
+    DOM.diamondTopUpButton?.addEventListener("click", () => void openDiamondPaymentModal());
+    DOM.diamondPaymentModal?.addEventListener("click", (event) => {
+      if (event.target === DOM.diamondPaymentModal || event.target.closest("[data-close-diamond-payment]")) closeDiamondPaymentModal();
+    });
+    DOM.diamondQuantity?.addEventListener("input", updateDiamondPriceSummary);
+    DOM.diamondQuantityMinus?.addEventListener("click", () => {
+      DOM.diamondQuantity.value = String(Math.max(Number(DOM.diamondQuantity.min) || 5, (Number(DOM.diamondQuantity.value) || 5) - 1));
+      updateDiamondPriceSummary();
+    });
+    DOM.diamondQuantityPlus?.addEventListener("click", () => {
+      DOM.diamondQuantity.value = String(Math.min(Number(DOM.diamondQuantity.max) || 1e5, (Number(DOM.diamondQuantity.value) || 5) + 1));
+      updateDiamondPriceSummary();
+    });
+    DOM.createDiamondOrderButton?.addEventListener("click", () => void createDiamondOrder());
+    DOM.diamondReceiptFile?.addEventListener("change", () => {
+      const file = DOM.diamondReceiptFile.files?.[0];
+      clearDiamondReceiptPreview();
+      if (!file) return;
+      if (!(/* @__PURE__ */ new Set(["image/jpeg", "image/png"])).has(file.type) || file.size > 4 * 1024 * 1024) {
+        setDiamondPaymentNotice(
+          file.size > 4 * 1024 * 1024 ? "Chek hajmi 4 MB dan oshmasligi kerak." : "JPG yoki PNG formatidagi chek rasmini tanlang.",
+          "error"
+        );
+        return;
+      }
+      diamondReceiptSelectedFile = file;
+      diamondReceiptPreviewUrl = URL.createObjectURL(file);
+      DOM.diamondReceiptPreview.src = diamondReceiptPreviewUrl;
+      DOM.diamondReceiptPreview.hidden = false;
+      DOM.diamondReceiptLabel.textContent = file.name;
+      DOM.submitDiamondReceiptButton.disabled = false;
+      DOM.submitDiamondReceiptButton.textContent = "Chekni yuborish";
+      setDiamondPaymentNotice("");
+    });
+    DOM.submitDiamondReceiptButton?.addEventListener("click", () => void uploadDiamondReceipt());
+    DOM.cancelDiamondOrderButton?.addEventListener("click", () => void cancelDiamondOrder());
+    DOM.copyDiamondCardButton?.addEventListener("click", async () => {
+      const card = String(
+        diamondPaymentOrder?.providerCard || diamondPaymentConfig?.cardNumber || ""
+      ).replace(/\s/g, "");
+      if (!card) return;
+      try {
+        await navigator.clipboard.writeText(card);
+        setDiamondPaymentNotice("Karta raqami nusxalandi.", "success");
+      } catch (_) {
+        const helper = document.createElement("textarea");
+        helper.value = card;
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.append(helper);
+        helper.select();
+        document.execCommand("copy");
+        helper.remove();
+        setDiamondPaymentNotice("Karta raqami nusxalandi.", "success");
+      }
+    });
+    console.log("DOM elementlarini tekshirish boshlandi:");
+    Object.entries(DOM).forEach(([key, element]) => {
+      if (element === null) {
+        console.error("TOPILMAGAN HTML ELEMENT:", key);
+      }
+    });
+    DOM.peopleTab?.addEventListener("click", () => {
+      switchTab("people");
+    });
+    DOM.blockedTab?.addEventListener("click", () => {
+      switchTab("blocked");
+    });
+    DOM.globalSearch?.addEventListener("input", handleSearch);
+    DOM.clearSearch?.addEventListener("click", () => {
+      DOM.globalSearch.value = "";
+      handleSearch();
+      DOM.globalSearch.focus();
+    });
+    DOM.peopleList?.addEventListener("click", (event) => {
+      const card = event.target.closest("[data-user-id]");
+      if (card) openChat(card.dataset.userId);
+    });
+    DOM.peopleList?.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const card = event.target.closest("[data-user-id]");
+      if (!card) return;
+      event.preventDefault();
+      openChat(card.dataset.userId);
+    });
+    DOM.chatList?.addEventListener("click", (event) => {
+      const item = event.target.closest("[data-user-id]");
+      if (item) openChat(item.dataset.userId);
+    });
+    DOM.chatList?.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const item = event.target.closest("[data-user-id]");
+      if (!item) return;
+      event.preventDefault();
+      openChat(item.dataset.userId);
+    });
+    DOM.blockedList?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-unblock-user-id]");
+      if (!button) return;
+      unblockUser(button.dataset.unblockUserId);
+    });
+    DOM.messagesList?.addEventListener("click", (event) => {
+      if (event.target.closest("button, a, input, video")) return;
+      const row = event.target.closest("[data-message-id]");
+      if (!row) return;
+      toggleMessageSelection(row.dataset.messageId);
+    });
+    DOM.cancelMessageSelectionButton?.addEventListener("click", () => {
+      clearMessageSelection();
+    });
+    DOM.deleteSelectedMessagesButton?.addEventListener("click", () => {
+      deleteSelectedMessages();
+    });
+    DOM.sendMessageButton?.addEventListener("click", () => {
+      if (selectedImageFile) {
+        sendMessage("", "image");
+        return;
+      }
+      sendMessage(DOM.messageInput.value, "text");
+    });
+    DOM.messageInput?.addEventListener("input", updateComposerState);
+    DOM.messageInput?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        if (!DOM.sendMessageButton.disabled) {
+          sendMessage(DOM.messageInput.value);
+        }
+      }
+    });
+    DOM.filterButton?.addEventListener("click", openFilterModal);
+    DOM.closeFilterModal?.addEventListener("click", closeFilterModal);
+    DOM.filterModal?.addEventListener("click", (event) => {
+      if (event.target === DOM.filterModal) {
+        closeFilterModal();
+      }
+    });
+    DOM.filterForm?.addEventListener("submit", applyFilters);
+    document.getElementById("filterAgeMinSlider")?.addEventListener("input", () => syncFilterAgeRange(true, "min"));
+    document.getElementById("filterAgeMaxSlider")?.addEventListener("input", () => syncFilterAgeRange(true, "max"));
+    document.querySelectorAll("[data-filter-gender]").forEach((card) => card.addEventListener("click", () => {
+      DOM.filterGender.value = card.dataset.filterGender;
+      syncFilterChoiceCards();
+    }));
+    document.querySelectorAll("[data-filter-intention]").forEach((card) => card.addEventListener("click", () => {
+      DOM.filterIntention.value = card.dataset.filterIntention;
+      syncFilterChoiceCards();
+    }));
+    DOM.filterForm?.addEventListener("reset", () => {
+      window.setTimeout(resetFilters, 0);
+    });
+    DOM.filterRegion?.addEventListener("change", updateDistrictOptions);
+    DOM.editProfileRegion?.addEventListener("change", updateEditDistrictOptions);
+    DOM.editProfileMaritalStatus?.addEventListener("change", updateChildrenCountVisibility);
+    DOM.attachImageButton?.addEventListener("click", () => {
+      if (!state.selectedUserId) {
+        showNotification("Avval suhbatdoshni tanlang.", "error");
+        return;
+      }
+      DOM.imageUploadInput.click();
+    });
+    DOM.imageUploadInput?.addEventListener("change", handleImageUpload);
+    DOM.emojiButton?.addEventListener("click", toggleEmojiPicker);
+    DOM.emojiCategories?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-category]");
+      if (!button) return;
+      renderEmojiCategory(button.dataset.category);
+    });
+    DOM.emojiGrid?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-emoji]");
+      if (!button) return;
+      insertSelectedEmoji(button.dataset.emoji);
+    });
+    document.addEventListener("click", (event) => {
+      if (!DOM.emojiPicker || DOM.emojiPicker.hidden) return;
+      if (DOM.emojiPicker.contains(event.target) || DOM.emojiButton?.contains(event.target)) return;
+      DOM.emojiPicker.hidden = true;
+    });
+    DOM.openProfilePanelButton?.addEventListener("click", () => {
+      if (!state.selectedUserId) return;
+      DOM.profilePanel?.classList.add("mobile-profile-open");
+    });
+    DOM.profileMessageButton?.addEventListener("click", () => {
+      const user = getSelectedUser();
+      if (user) {
+        closeMobileProfile();
+        openChat(user.id);
+      }
+    });
+    DOM.closeProfilePanel?.addEventListener("click", closeMobileProfile);
+    DOM.reportUserButton?.addEventListener("click", reportSelectedUser);
+    DOM.blockUserButton?.addEventListener("click", blockSelectedUser);
+    DOM.profileMoreButton?.addEventListener("click", () => {
+      openProfile(state.selectedUserId);
+    });
+    DOM.searchMessagesButton?.addEventListener("click", () => {
+      DOM.messageSearchBar.hidden = !DOM.messageSearchBar.hidden;
+      if (!DOM.messageSearchBar.hidden) {
+        DOM.messageSearchInput.focus();
+      } else {
+        DOM.messageSearchInput.value = "";
+        renderMessages();
+      }
+    });
+    DOM.closeMessageSearch?.addEventListener("click", () => {
+      DOM.messageSearchBar.hidden = true;
+      DOM.messageSearchInput.value = "";
+      renderMessages();
+    });
+    DOM.messageSearchInput?.addEventListener("input", searchMessages);
+    DOM.mobileBackButton?.addEventListener("click", closeMobileChat);
+    DOM.myProfileButton?.addEventListener("click", () => {
+      if (state.currentUser) {
+        openMyProfileEditor();
+      } else {
+        openAuthModal("login");
+      }
+    });
+    DOM.closeEditProfileModal?.addEventListener("click", closeMyProfileEditor);
+    DOM.editProfileModal?.addEventListener("click", (event) => {
+      if (event.target === DOM.editProfileModal) {
+        closeMyProfileEditor();
+      }
+    });
+    DOM.profileWizardNext?.addEventListener("click", () => advanceProfileWizard(1));
+    DOM.profileWizardBack?.addEventListener("click", () => advanceProfileWizard(-1));
+    document.querySelectorAll(".profile-gender-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        DOM.editProfileGender.value = card.dataset.genderValue;
+        syncProfileGenderCards();
+      });
+    });
+    const ageSlider = document.getElementById("editProfileAgeSlider");
+    ageSlider?.addEventListener("input", () => {
+      DOM.editProfileAge.value = ageSlider.value;
+      document.getElementById("profileAgeValue").value = `${ageSlider.value} yosh`;
+    });
+    document.getElementById("profileAvatarPicker")?.addEventListener("click", () => DOM.editProfileAvatar.click());
+    DOM.editProfileAvatar?.addEventListener("change", () => {
+      const file = DOM.editProfileAvatar.files?.[0];
+      if (file) document.getElementById("profileAvatarPreview").src = URL.createObjectURL(file);
+    });
+    document.querySelectorAll(".profile-choice-chips").forEach((group) => {
+      group.addEventListener("click", (event) => {
+        const chip = event.target.closest("[data-choice-value]");
+        if (!chip) return;
+        const input = document.getElementById(group.dataset.choiceTarget);
+        if (!input) return;
+        const selected = input.value.split(",").map((value2) => value2.trim()).filter(Boolean);
+        const value = chip.dataset.choiceValue;
+        const updated = selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value];
+        input.value = updated.join(", ");
+        syncProfileChoiceChips(group, updated);
+      });
+    });
+    document.querySelectorAll(".profile-custom-select").forEach((group) => {
+      group.querySelector(".profile-custom-select-trigger")?.addEventListener("click", () => {
+        const menu = group.querySelector(".profile-custom-select-menu");
+        const shouldOpen = menu.hidden;
+        closeProfileCustomSelects();
+        if (shouldOpen && !group.classList.contains("is-disabled")) {
+          menu.hidden = false;
+          group.classList.add("is-open");
+          group.querySelector(".profile-custom-select-trigger").setAttribute("aria-expanded", "true");
+          const search = group.querySelector(".profile-custom-select-search");
+          search.value = "";
+          filterProfileCustomOptions(group, "");
+          search.focus();
+        }
+      });
+      group.querySelector(".profile-custom-select-search")?.addEventListener("input", (event) => {
+        filterProfileCustomOptions(group, event.target.value);
+      });
+      group.querySelector(".profile-custom-select-search")?.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeProfileCustomSelects();
+      });
+      group.querySelector(".profile-custom-select-options")?.addEventListener("click", (event) => {
+        const option = event.target.closest("[data-option-value]");
+        if (!option || option.disabled) return;
+        const select = document.getElementById(group.dataset.selectTarget);
+        select.value = option.dataset.optionValue;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        closeProfileCustomSelects();
+        refreshProfileCustomSelects();
+      });
+    });
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".profile-custom-select")) closeProfileCustomSelects();
+    });
+    DOM.editProfileForm?.addEventListener("submit", saveMyProfile);
+    DOM.settingsButton?.addEventListener("click", openDeviceManagement);
+    DOM.openDeleteAccountButton?.addEventListener("click", () => {
+      if (!state.isAuthenticated) return;
+      DOM.deviceManagementModal.hidden = true;
+      DOM.deleteAccountModal.hidden = false;
+      DOM.deleteAccountPassword.focus();
+    });
+    DOM.closeDeleteAccountModal?.addEventListener("click", closeAccountDeletionModal);
+    DOM.cancelDeleteAccountButton?.addEventListener("click", closeAccountDeletionModal);
+    DOM.deleteAccountModal?.addEventListener("click", (event) => {
+      if (event.target === DOM.deleteAccountModal) closeAccountDeletionModal();
+    });
+    DOM.deleteAccountForm?.addEventListener("submit", submitInAppAccountDeletion);
+    DOM.closeDeviceManagementModal?.addEventListener(
+      "click",
+      closeDeviceManagement
+    );
+    DOM.deviceManagementModal?.addEventListener("click", (event) => {
+      if (event.target === DOM.deviceManagementModal) {
+        closeDeviceManagement();
+      }
+    });
+    DOM.refreshDevicesButton?.addEventListener("click", loadDevices);
+    DOM.deviceList?.addEventListener("click", handleDeviceListClick);
+    DOM.revokeOtherDevicesButton?.addEventListener(
+      "click",
+      handleRevokeOtherDevices
+    );
+    DOM.chatMoreButton?.addEventListener("click", () => {
+      openProfile(state.selectedUserId);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      closeAuthModal();
+      closeDeviceManagement();
+      closeAccountDeletionModal();
+      closeFilterModal();
+      closeMobileProfile();
+      closeMobileChat();
+      closeMyProfileEditor();
+      closeDiamondPaymentModal();
+    });
+  }
   function updateChildrenCountVisibility() {
     const isDivorced = DOM.editProfileMaritalStatus.value === "divorced";
     DOM.editProfileChildrenCountGroup.hidden = !isDivorced;
@@ -4859,6 +5379,33 @@
       button.textContent = "Saqlash";
     }
   }
+  async function initializeApp() {
+    cacheDOM();
+    loadState();
+    bindEvents();
+    updateDistrictOptions();
+    updateComposerState();
+    switchTab("people");
+    updateAuthInterface();
+    renderPeople();
+    renderOnlineUsers();
+    renderChats();
+    await restoreSession();
+    if (!state.isAuthenticated) {
+      restorePendingRegistrationState();
+    }
+    if (state.isAuthenticated) {
+      initializeSocketConnection();
+    }
+    initializePushNotifications();
+    await loadUsersFromServer();
+    updateAuthInterface();
+    renderPeople();
+    renderOnlineUsers();
+    renderChats();
+    console.log("Muloq frontend ishga tushdi.");
+  }
+  document.addEventListener("DOMContentLoaded", initializeApp);
   initializeAndroidAppInstallPrompt();
 })();
 /*! Bundled license information:
