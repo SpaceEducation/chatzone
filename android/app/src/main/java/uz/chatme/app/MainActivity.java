@@ -11,8 +11,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.CookieManager;
-import android.webkit.PermissionRequest;
-import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 
 import androidx.activity.EdgeToEdge;
@@ -38,34 +36,6 @@ public class MainActivity extends BridgeActivity {
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
         cookieManager.setAcceptThirdPartyCookies(webView, true);
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> {
-                    java.util.ArrayList<String> allowed = new java.util.ArrayList<>();
-                    for (String resource : request.getResources()) {
-                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
-                            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                allowed.add(resource);
-                            }
-                        } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
-                            if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                                allowed.add(resource);
-                            }
-                        } else {
-                            allowed.add(resource);
-                        }
-                    }
-
-                    if (allowed.isEmpty()) {
-                        request.deny();
-                    } else {
-                        request.grant(allowed.toArray(new String[0]));
-                    }
-                });
-            }
-        });
     }
 
     private void createVideoCallNotificationChannel() {

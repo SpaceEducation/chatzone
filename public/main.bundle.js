@@ -2282,6 +2282,7 @@
   };
   var pendingRegistrationNonce = "";
   var normalizedRegisterAvatarFile = null;
+  var registrationAvatarCompressionPromise = Promise.resolve();
   var PENDING_REGISTRATION_KEY = "chatme_pending_registration_v1";
   function savePendingRegistrationState() {
     try {
@@ -2333,6 +2334,11 @@
     }
   }
   async function startTelegramRegistration() {
+    let avatarPromise;
+    do {
+      avatarPromise = registrationAvatarCompressionPromise;
+      await avatarPromise;
+    } while (avatarPromise !== registrationAvatarCompressionPromise);
     const form = DOM.registerForm;
     const formData = new FormData(form);
     if (normalizedRegisterAvatarFile) {
@@ -4489,59 +4495,123 @@
       document.getElementById("forgotConfirmPassword").required = false;
       setAuthMode("login");
     });
+    async function compressRegistrationAvatar(file) {
+      const objectUrl = URL.createObjectURL(file);
+      try {
+        const image = new Image();
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = () => reject(
+            new Error("Rasmni ochib bo'lmadi.")
+          );
+          image.src = objectUrl;
+        });
+        const maxSize = 700;
+        const scale = Math.min(
+          1,
+          maxSize / Math.max(
+            image.naturalWidth,
+            image.naturalHeight
+          )
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(
+          1,
+          Math.round(image.naturalWidth * scale)
+        );
+        canvas.height = Math.max(
+          1,
+          Math.round(image.naturalHeight * scale)
+        );
+        const context = canvas.getContext("2d");
+        if (!context) {
+          throw new Error("Rasmni qayta ishlash imkoni yo'q.");
+        }
+        context.drawImage(
+          image,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+        let blob = null;
+        for (const quality of [0.82, 0.72, 0.62, 0.52]) {
+          blob = await new Promise((resolve) => {
+            canvas.toBlob(resolve, "image/jpeg", quality);
+          });
+          if (!blob) {
+            throw new Error("JPEG rasm yaratilmadi.");
+          }
+          if (blob.size <= 1.5 * 1024 * 1024) break;
+        }
+        if (blob.size > 4 * 1024 * 1024) {
+          throw new Error("Siqilgan rasm hajmi 4 MB dan oshdi.");
+        }
+        const baseName = file.name.replace(/\.[^.]+$/, "") || "avatar";
+        return new File(
+          [blob],
+          baseName + ".jpg",
+          {
+            type: "image/jpeg",
+            lastModified: Date.now()
+          }
+        );
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
     document.getElementById("registerAvatar")?.addEventListener("change", (event) => {
       const file = event.target.files?.[0];
       normalizedRegisterAvatarFile = null;
-      if (!file) return;
+      if (!file) {
+        registrationAvatarCompressionPromise = Promise.resolve();
+        return;
+      }
       if (!file.type.startsWith("image/")) {
+        registrationAvatarCompressionPromise = Promise.resolve();
         showNotification("Faqat rasm faylini tanlang.", "error");
         event.target.value = "";
         return;
       }
-      if (file.size > 4 * 1024 * 1024) {
-        showNotification("Rasm hajmi 4 MB dan oshmasin.", "error");
+      if (file.size > 20 * 1024 * 1024) {
+        registrationAvatarCompressionPromise = Promise.resolve();
+        showNotification("Rasm hajmi 20 MB dan oshmasin.", "error");
         event.target.value = "";
         return;
       }
-      const preview = document.getElementById("registerAvatarPreview");
-      const originalUrl = URL.createObjectURL(file);
-      preview.onerror = async () => {
-        preview.onerror = null;
+      const preview = document.getElementById(
+        "registerAvatarPreview"
+      );
+      registrationAvatarCompressionPromise = (async () => {
         try {
-          const formData = new FormData();
-          formData.append("avatar", file);
-          const response = await fetch(
-            `${APP_CONFIG.apiBaseUrl}/api/avatar/preview`,
-            {
-              method: "POST",
-              credentials: "include",
-              body: formData
-            }
-          );
-          if (!response.ok) {
-            throw new Error("Rasmni qayta ishlash amalga oshmadi.");
-          }
-          const normalizedBlob = await response.blob();
-          normalizedRegisterAvatarFile = new File(
-            [normalizedBlob],
-            (file.name.replace(/\.[^.]+$/, "") || "avatar") + ".jpg",
-            { type: "image/jpeg", lastModified: Date.now() }
-          );
-          const normalizedUrl = URL.createObjectURL(normalizedBlob);
-          preview.onload = () => URL.revokeObjectURL(normalizedUrl);
-          preview.src = normalizedUrl;
-          URL.revokeObjectURL(originalUrl);
+          showNotification("Rasm tayyorlanmoqda...");
+          const compressedFile = await compressRegistrationAvatar(file);
+          if (event.target.files?.[0] !== file) return;
+          normalizedRegisterAvatarFile = compressedFile;
+          const previewUrl = URL.createObjectURL(compressedFile);
+          preview.onload = () => URL.revokeObjectURL(previewUrl);
+          preview.onerror = () => URL.revokeObjectURL(previewUrl);
+          preview.src = previewUrl;
+          console.info("Avatar compression:", {
+            originalKB: Math.round(file.size / 1024),
+            compressedKB: Math.round(
+              compressedFile.size / 1024
+            ),
+            type: compressedFile.type
+          });
+          showNotification("Profil rasmi tayyor.");
         } catch (error) {
-          console.error("Avatar preview fallback error:", error);
-          URL.revokeObjectURL(originalUrl);
-          showNotification(
-            "Rasmni ko'rsatib bo'lmadi. Boshqa rasm tanlang.",
-            "error"
-          );
+          console.error("Avatar compression error:", error);
+          if (event.target.files?.[0] === file) {
+            normalizedRegisterAvatarFile = null;
+            event.target.value = "";
+            showNotification(
+              error.message || "Rasmni tayyorlashda xatolik.",
+              "error"
+            );
+          }
         }
-      };
-      preview.onload = () => URL.revokeObjectURL(originalUrl);
-      preview.src = originalUrl;
+      })();
     });
     DOM.loginForm?.addEventListener("submit", handleLogin);
     DOM.loginOtpForm?.addEventListener("submit", handleLoginOtpVerification);
