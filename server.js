@@ -190,14 +190,13 @@ async function ensureRoomCatalog() {
 }
 
 const FRONTEND_ORIGIN = [
-    ...(process.env.FRONTEND_ORIGIN || "http://127.0.0.1:5000")
+    ...(process.env.FRONTEND_ORIGIN || "http://127.0.0.1:5050")
         .split(",")
-        .map(value => value.trim()),
+        .map(value => value.trim().replace(/\/+$/, "")),
+    "http://127.0.0.1:5050",
+    "http://localhost:5050",
     "https://localhost",
-    "http://127.0.0.1:5500",
-    "https://sovchilaruz.vercel.app",
-    "https://chatme-bice.vercel.app",
-
+    "https://chatzone-mu.vercel.app"
 ];
 const IS_PRODUCTION =
     process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
