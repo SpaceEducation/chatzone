@@ -190,11 +190,11 @@ async function ensureRoomCatalog() {
 }
 
 const FRONTEND_ORIGIN = [
-    ...(process.env.FRONTEND_ORIGIN || "http://127.0.0.1:5050")
+    ...(process.env.FRONTEND_ORIGIN || "http://127.0.0.1:5000")
         .split(",")
         .map(value => value.trim().replace(/\/+$/, "")),
-    "http://127.0.0.1:5050",
-    "http://localhost:5050",
+    "http://127.0.0.1:5000",
+    "http://localhost:5500",
     "https://localhost",
     "https://chatzone-mu.vercel.app"
 ];
