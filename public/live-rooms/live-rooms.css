@@ -2609,3 +2609,206 @@
 @media (prefers-reduced-motion:reduce) {
     .lr-door-png,.lr-door-open-glow { transition:none; }
 }
+
+/* WARM ORANGE / CREAM CATALOG THEME */
+.live-rooms-view {
+    color: #38291f;
+    background: #fff8f1;
+    scrollbar-color: #e8b38b transparent;
+}
+.lr-page.lr-fixed-catalog-page {
+    --lr-bg: #fff8f1;
+    --lr-panel: #fff;
+    --lr-panel-soft: #fff2e6;
+    --lr-border: #efdfd2;
+    --lr-text: #38291f;
+    --lr-muted: #89776b;
+    --lr-accent: #e87525;
+    --lr-accent-2: #2da47b;
+    color: #38291f;
+    background: #fff8f1;
+}
+.lr-fixed-catalog-page .lr-brand-icon {
+    color: #d86620;
+    background: linear-gradient(145deg,#fff0e3,#ffe0c5);
+    border-color: #f3d3b8;
+    box-shadow: 0 8px 22px rgba(218,101,31,.14);
+}
+.lr-fixed-catalog-page .lr-brand h1 { color: #38291f; }
+.lr-fixed-catalog-page .lr-brand p,
+.lr-fixed-catalog-page .lr-section-title p { color: #89776b; }
+.lr-fixed-catalog-page .lr-balance {
+    color: #a95a1d;
+    background: #fff4e4;
+    border-color: #f2dfbf;
+}
+.lr-fixed-catalog-page .lr-balance strong { color: #49341f; }
+.lr-fixed-catalog-page .lr-balance i { color: #d98731; }
+.lr-fixed-catalog-page .lr-icon-btn { color: #775f4d; background: #fff; border-color: #efdfd3; }
+.lr-fixed-catalog-page .lr-icon-btn:hover { color: #b95319; background: #fff0e4; border-color: #edc9ad; }
+.lr-fixed-catalog-page .lr-fixed-hero {
+    border-color: rgba(255,210,168,.4);
+    background:
+        radial-gradient(circle at 80% 42%, rgba(255,188,109,.23), transparent 31%),
+        radial-gradient(circle at 67% 100%, rgba(225,103,34,.24), transparent 40%),
+        linear-gradient(112deg,#4b291b 0%,#6a351d 49%,#3b2b26 100%);
+    box-shadow: 0 18px 48px rgba(106,57,29,.18);
+}
+.lr-fixed-catalog-page .lr-eyebrow { color: #df8c4c; }
+.lr-fixed-catalog-page .lr-room-group-heading h3 { color: #493326; }
+.lr-fixed-catalog-page .lr-room-group-heading p,
+.lr-fixed-catalog-page .lr-room-group-count { color: #89776b; }
+.lr-fixed-catalog-page .lr-room-group-count { border-color: #f0dfd2; background: #fff; }
+.lr-fixed-catalog-page .lr-room-search-wrap { background: #fff; border-color: #efdfd3; }
+.lr-fixed-catalog-page .lr-room-search { color: #443329; background: #fff; border-color: #efdfd3; }
+.lr-fixed-catalog-page .lr-room-search:focus { border-color: #efaa78; box-shadow: 0 0 0 3px rgba(244,122,40,.1); }
+.lr-fixed-catalog-page .lr-fixed-room-card {
+    border-color: #efdfd3;
+    background: linear-gradient(180deg,#fff,#fffaf6);
+    box-shadow: 0 8px 25px rgba(105,61,31,.07);
+}
+.lr-fixed-catalog-page .lr-fixed-room-card:hover { border-color: #e7b995; box-shadow: 0 16px 35px rgba(105,61,31,.14); }
+.lr-fixed-catalog-page .lr-fixed-card-title-row h3 { color: #493326; }
+.lr-fixed-catalog-page .lr-fixed-card-title-row small,
+.lr-fixed-catalog-page .lr-fixed-room-stats span { color: #89776b; }
+.lr-fixed-catalog-page .lr-fixed-room-fee { color: #9c601d; background: #fff7e8; border-color: #f0dfbf; }
+.lr-fixed-catalog-page .lr-fixed-room-fee i { color: #d98731; }
+.lr-fixed-catalog-page .lr-visit-btn,
+.lr-page .lr-primary-btn {
+    color: #fff !important;
+    background: linear-gradient(135deg,#f28a3a,#d95e19) !important;
+    border-color: #dc681f !important;
+    box-shadow: 0 6px 16px rgba(211,91,23,.2) !important;
+}
+.lr-fixed-catalog-page .lr-visit-btn:hover,
+.lr-page .lr-primary-btn:hover { background: linear-gradient(135deg,#e8772b,#c95013) !important; }
+.lr-page .lr-secondary-btn {
+    color: #9f4e1b !important;
+    background: #fff2e6 !important;
+    border-color: #f0d7c2 !important;
+}
+.lr-page .lr-secondary-btn:hover { background: #ffe7d4 !important; }
+.lr-fixed-catalog-page .lr-fixed-room-card.is-opening { border-color: #e5a56e; }
+.lr-fixed-catalog-page .lr-fixed-room-card.is-opening .lr-room-door-stage { filter: saturate(1.08); }
+.lr-fixed-catalog-page .lr-fixed-detail-card,
+.lr-page .lr-detail-card { border-color: #efdfd3; box-shadow: 0 12px 32px rgba(105,61,31,.1); }
+.lr-fixed-catalog-page .lr-seat-avatar-fallback,
+.lr-fixed-catalog-page .lr-empty-seat-icon { background: linear-gradient(135deg,#a7663c,#58311f); }
+.lr-page .lr-back-btn { color: #a9531c; }
+.lr-page .lr-dialog,
+.lr-page .lr-room-dialog { color: #38291f; background: #fffdfa; border-color: #efdfd3; }
+.lr-page input:focus, .lr-page textarea:focus, .lr-page select:focus { border-color: #efaa78; box-shadow: 0 0 0 3px rgba(244,122,40,.1); }
+
+/* Orange LIVE callout in the main sidebar; keep its antenna pulse. */
+.sidebar .lr-sidebar-nav {
+    color: #fff !important;
+    background: linear-gradient(110deg,#39235f,#653bd1 60%,#8452e9) !important;
+    border-color: rgba(194,171,255,.5) !important;
+    box-shadow: 0 6px 16px rgba(76,45,165,.23);
+}
+.sidebar .lr-sidebar-nav:hover,
+.sidebar .lr-sidebar-nav.is-active {
+    background: linear-gradient(110deg,#45266e,#7043dc 60%,#9562f2) !important;
+    box-shadow: 0 8px 20px rgba(76,45,165,.3);
+}
+.sidebar .lr-sidebar-nav > i { color: #f2dfff; }
+.sidebar .lr-nav-badge { color: #e7fffb !important; background: rgba(28,22,55,.3) !important; }
+
+@media (max-width:760px) {
+    .lr-fixed-catalog-page .lr-fixed-hero { background: linear-gradient(112deg,#4b291b,#71391f 58%,#493027); }
+}
+
+/* Final PNG palette overrides (this stylesheet loads after the main app CSS). */
+.live-rooms-view {
+    color: #1b1740 !important;
+    background: linear-gradient(135deg,#f8f6ff,#f1edff) !important;
+}
+.lr-page.lr-fixed-catalog-page {
+    --lr-bg: #f6f3ff;
+    --lr-panel: #fff;
+    --lr-panel-soft: #f7f4ff;
+    --lr-border: #e5def8;
+    --lr-text: #1b1740;
+    --lr-muted: #81799f;
+    --lr-accent: #7642e3;
+    color: #1b1740 !important;
+}
+.lr-fixed-catalog-page .lr-header {
+    color: #fff !important;
+    background: linear-gradient(110deg,#6535d0,#813ff0 58%,#a15aff) !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 22px rgba(91,48,191,.2) !important;
+}
+.lr-fixed-catalog-page .lr-brand h1,
+.lr-fixed-catalog-page .lr-brand p { color: #fff !important; }
+.lr-fixed-catalog-page .lr-brand-icon { color: #fff !important; background: rgba(255,255,255,.16) !important; border-color: rgba(255,255,255,.18) !important; }
+.lr-fixed-catalog-page .lr-balance { color: #fff !important; background: rgba(255,255,255,.14) !important; border-color: rgba(255,255,255,.22) !important; }
+.lr-fixed-catalog-page .lr-balance strong, .lr-fixed-catalog-page .lr-balance i { color: #fff !important; }
+.lr-fixed-catalog-page .lr-icon-btn { color: #4b2b9d !important; background: #fff !important; border-color: #eee8ff !important; }
+.lr-fixed-catalog-page .lr-fixed-hero {
+    min-height: 120px;
+    margin-bottom: 16px;
+    padding: 22px 24px;
+    border: 0 !important;
+    border-radius: 19px !important;
+    background: linear-gradient(110deg,#6a3bd2,#8c48f0 62%,#aa62f1) !important;
+    box-shadow: 0 10px 25px rgba(91,48,191,.19) !important;
+}
+.lr-fixed-catalog-page .lr-fixed-hero h2 { font-size: clamp(22px,3vw,30px); }
+.lr-fixed-catalog-page .lr-hero-door { width: 100px; height: 100px; flex-basis: 100px; }
+.lr-fixed-catalog-page .lr-room-group-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; }
+.lr-fixed-catalog-page .lr-fixed-room-card {
+    border: 1px solid #e2d9fb !important;
+    background: linear-gradient(145deg,#6434cf 0%,#8150e3 60%,#9a6bed 100%) !important;
+    box-shadow: 0 8px 20px rgba(91,48,191,.18) !important;
+}
+.lr-fixed-catalog-page .lr-fixed-room-card:nth-child(3n+2) { background: linear-gradient(145deg,#ffab72,#ec6c67 100%) !important; border-color: #f2a28f !important; }
+.lr-fixed-catalog-page .lr-fixed-card-title-row h3,
+.lr-fixed-catalog-page .lr-fixed-card-title-row small,
+.lr-fixed-catalog-page .lr-fixed-room-stats span { color: #fff !important; }
+.lr-fixed-catalog-page .lr-room-door-stage { min-height: 125px; background: linear-gradient(145deg,rgba(49,23,121,.68),rgba(112,67,211,.7)) !important; }
+.lr-fixed-catalog-page .lr-fixed-card-body .lr-room-description { color: rgba(255,255,255,.84) !important; }
+.lr-fixed-catalog-page .lr-fixed-room-fee { color: #7b471a !important; background: #fff4df !important; border-color: rgba(255,255,255,.45) !important; }
+.lr-fixed-catalog-page .lr-visit-btn,
+.lr-page .lr-primary-btn {
+    color: #fff !important;
+    background: linear-gradient(135deg,#ffa53b,#ff7e1e) !important;
+    border-color: #ff982d !important;
+    box-shadow: 0 5px 13px rgba(255,130,31,.25) !important;
+}
+.lr-page .lr-secondary-btn { color: #6540c2 !important; background: #fff !important; border-color: #e4dcf8 !important; }
+.lr-fixed-catalog-page .lr-fixed-room-card.is-opening { border-color: #e5a56e !important; }
+
+@media (max-width:650px) {
+    .lr-page.lr-fixed-catalog-page { padding: calc(10px + env(safe-area-inset-top,0px)) 12px calc(18px + env(safe-area-inset-bottom,0px)); }
+    .lr-fixed-catalog-page .lr-header { padding: 9px 11px; margin-bottom: 12px; }
+    .lr-fixed-catalog-page .lr-brand-icon { width: 38px; height: 38px; }
+    .lr-fixed-catalog-page .lr-brand h1 { font-size: 17px; }
+    .lr-fixed-catalog-page .lr-brand p { font-size: 9px; }
+    .lr-fixed-catalog-page .lr-balance { min-height: 34px; padding: 0 8px; font-size: 10px; }
+    .lr-fixed-catalog-page .lr-icon-btn { width: 34px; height: 34px; }
+    .lr-fixed-catalog-page .lr-fixed-hero { min-height: 96px; padding: 15px; margin-bottom: 12px; }
+    .lr-fixed-catalog-page .lr-fixed-hero h2 { font-size: 19px; }
+    .lr-fixed-catalog-page .lr-fixed-hero p { margin-bottom: 8px; font-size: 10px; }
+    .lr-fixed-catalog-page .lr-hero-door { width: 70px; height: 70px; flex-basis: 70px; }
+    .lr-fixed-catalog-page .lr-hero-facts { gap: 4px; margin-top: 8px; }
+    .lr-fixed-catalog-page .lr-hero-facts span { padding: 5px 6px; font-size: 8px; }
+    .lr-fixed-catalog-page .lr-room-group-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+    .lr-fixed-catalog-page .lr-fixed-room-card { display: block; min-height: 0; }
+    .lr-fixed-catalog-page .lr-room-door-stage { min-height: 132px; }
+    .lr-fixed-catalog-page .lr-door-frame { transform: scale(.78); }
+    .lr-fixed-catalog-page .lr-door-occupants { transform: translateY(-50%) scale(.8); }
+    .lr-fixed-catalog-page .lr-fixed-card-body { display: flex; flex-direction: column; justify-content: center; padding: 10px 12px 12px; }
+    .lr-fixed-catalog-page .lr-fixed-card-title-row { flex-direction: row; align-items: center; gap: 4px; }
+    .lr-fixed-catalog-page .lr-fixed-card-title-row h3 { font-size: 13px; }
+    .lr-fixed-catalog-page .lr-fixed-room-stats { gap: 3px; margin: 5px 0 8px; }
+    .lr-fixed-catalog-page .lr-fixed-room-stats span { font-size: 9px; }
+    .lr-fixed-catalog-page .lr-fixed-card-body .lr-room-description { min-height: 0; font-size: 9px; }
+    .lr-fixed-catalog-page .lr-visit-btn { min-height: 33px; padding: 5px; font-size: 9px; }
+    .lr-fixed-catalog-page .lr-visit-btn span { display: none; }
+}
+@media (max-width:370px) {
+    .lr-fixed-catalog-page .lr-fixed-room-card { grid-template-columns: 34% minmax(0,1fr); }
+    .lr-fixed-catalog-page .lr-fixed-card-body { padding: 8px; }
+}
